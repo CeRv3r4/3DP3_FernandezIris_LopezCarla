@@ -4,6 +4,9 @@ using UnityEngine.InputSystem.Controls;
 
 public class MarioController : MonoBehaviour
 {
+    float m_LastPunchFinishedTime = 0.0f;
+    bool m_IsPunching = false;
+    int m_PunchId = 0;
     CharacterController m_CharacterController;
     public Camera m_Camera;
     Animator m_Animator;
@@ -12,6 +15,7 @@ public class MarioController : MonoBehaviour
     public float m_RotationLerpPct = 10.0f;
     public float m_JumpSpeed = 0.0f;
     float m_VerticalSpeed = 0.0f;
+    public float m_PunchComboTime = 1.0f;
 
     [Header("Input")]
     public Key m_RightKeyControl = Key.D;
@@ -21,7 +25,10 @@ public class MarioController : MonoBehaviour
     public Key m_RunKeyControl = Key.LeftShift;
     public Key m_JumpKeyControl = Key.Space;
 
-
+    [Header("Collider")]
+    public GameObject m_RightHandCollider;
+    public GameObject m_LeftHandCollider;
+    public GameObject m_KickHandCollider;
 
     private void Awake()
     {
@@ -31,7 +38,9 @@ public class MarioController : MonoBehaviour
 
     void Start()
     {
-
+        m_RightHandCollider.SetActive(false);
+        m_LeftHandCollider.SetActive(false);
+        m_KickHandCollider.SetActive(false);
     }
 
     void Update()
@@ -97,9 +106,11 @@ public class MarioController : MonoBehaviour
 
         }
 
-        m_Animator.SetFloat("Speed", l_AnimatorSpeed);
-        l_Direction *= l_Speed * Time.deltaTime;
+        UpdatePunch();
 
+        m_Animator.SetFloat("Speed", l_AnimatorSpeed);
+        
+        l_Direction *= l_Speed * Time.deltaTime;
 
         m_VerticalSpeed += Physics.gravity.y * Time.deltaTime;
         CollisionFlags l_CollisionFlags = m_CharacterController.Move(l_Direction);
@@ -110,6 +121,45 @@ public class MarioController : MonoBehaviour
 
         m_CharacterController.Move(l_Direction);
     }
+    void UpdatePunch()
+    {
+        if (Mouse.current.leftButton.wasPressedThisFrame && CanPunch())
+        {
+            Punch();
 
+        }
+    }
+
+    bool CanPunch()
+    {
+        return !m_IsPunching;
+    }
+
+    public void SetIsPunching(bool IsPunching)
+    {
+        m_IsPunching = IsPunching;
+        if (!IsPunching)
+        {
+            m_LastPunchFinishedTime = Time.time;
+        }
+    }
+
+    void Punch()
+    {
+        SetIsPunching(true);
+        float l_TotalTimeSinceLastPunch = Time.time - m_LastPunchFinishedTime;
+        if(l_TotalTimeSinceLastPunch <= m_PunchComboTime)
+        {
+            m_PunchId = (m_PunchId + 1) % 3;
+        }
+        else
+        {
+            m_PunchId = 0;
+
+        }
+        m_Animator.SetTrigger("Punch");
+        m_Animator.SetInteger("PunchId", m_PunchId);
+
+    }
 
 }
