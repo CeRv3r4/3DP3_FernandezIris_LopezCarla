@@ -1,21 +1,32 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.UIElements;
 
-public class MarioController : MonoBehaviour
+public class MarioController : MonoBehaviour, IRestartGameElement
 {
-    float m_LastPunchFinishedTime = 0.0f;
-    bool m_IsPunching = false;
-    int m_PunchId = 0;
+    Vector3 m_StartPosition;
+    Quaternion m_StartRotation;
     CharacterController m_CharacterController;
-    public Camera m_Camera;
     Animator m_Animator;
+    public Camera m_Camera;
     public float m_WalkSpeed = 4.0f;
     public float m_RunSpeed = 8.0f;
     public float m_RotationLerpPct = 10.0f;
     public float m_JumpSpeed = 0.0f;
     float m_VerticalSpeed = 0.0f;
+
+    [Header("Punch")]
     public float m_PunchComboTime = 1.0f;
+    float m_LastPunchFinishedTime = 0.0f;
+    bool m_IsPunching = false;
+    int m_PunchId = 0;
+
+    //m_CurrentCheckpoint 
+
+    [Header("Platforms")]
+    public float m_PlatformMaxAngle = 30.0f;
+    Collider m_AttachedPlatform;
 
     [Header("Input")]
     public Key m_RightKeyControl = Key.D;
@@ -24,6 +35,7 @@ public class MarioController : MonoBehaviour
     public Key m_BackwardKeyControl = Key.S;
     public Key m_RunKeyControl = Key.LeftShift;
     public Key m_JumpKeyControl = Key.Space;
+    public Key m_RestartDebugKeyController = Key.R;
 
     [Header("Collider")]
     public GameObject m_RightHandCollider;
@@ -41,6 +53,10 @@ public class MarioController : MonoBehaviour
         m_RightHandCollider.SetActive(false);
         m_LeftHandCollider.SetActive(false);
         m_KickHandCollider.SetActive(false);
+        m_StartPosition = transform.position;
+        m_StartRotation = transform.rotation;
+        GameController.GetGameController().AddRestartGameElement(this);
+
     }
 
     void Update()
@@ -108,11 +124,17 @@ public class MarioController : MonoBehaviour
 
         UpdatePunch();
 
+        if (Keyboard.current[m_RestartDebugKeyController].wasPressedThisFrame)
+        {
+            GameController.GetGameController().RestartGame();
+        }
+
         m_Animator.SetFloat("Speed", l_AnimatorSpeed);
         
         l_Direction *= l_Speed * Time.deltaTime;
 
         m_VerticalSpeed += Physics.gravity.y * Time.deltaTime;
+        l_Direction.y += m_VerticalSpeed * Time.deltaTime;
         CollisionFlags l_CollisionFlags = m_CharacterController.Move(l_Direction);
 
         if(((l_CollisionFlags & CollisionFlags.Below) != 0) || (l_CollisionFlags & CollisionFlags.Above) != 0  && m_VerticalSpeed == 0.0f){
@@ -120,6 +142,21 @@ public class MarioController : MonoBehaviour
         }
 
         m_CharacterController.Move(l_Direction);
+    }
+    public void RestartGame()
+    {
+        m_CharacterController.enabled = false;
+        if(m_CurrentCheckpoint != null)
+        {
+            transform.position = m_CurrentCheckpoint.m_RespawnPosition.position;
+            transform.rotation = m_CurrentCheckpoint.m_RespawnPosition.rotation;
+        }
+        else
+        {
+            transform.position = m_StartPosition;
+            transform.rotation = m_StartRotation;
+        }
+        m_CharacterController.enabled = true;
     }
     void UpdatePunch()
     {
@@ -161,5 +198,67 @@ public class MarioController : MonoBehaviour
         m_Animator.SetInteger("PunchId", m_PunchId);
 
     }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Elevator"))
+        {
+            if (CanAttachToPlatform(other))
+            {
+                AttachPlatform(other);
+            }
+        }else if (other.CompareTag("Checkpoint"))
+        {
+            m_CurrentCheckpoint = other.GetComponent<Checkpoint>();
+        }
+    }
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Elevator") && other == m_AttachedPlatform)
+        {
+            DetachPlatform();
+        }
+    }
+
+
+    bool CanAttachToPlatform(Collider _Collider)
+    {
+        float l_DotAngle = Vector3.Dot(_Collider.transform.up, Vector3.up);
+        return l_DotAngle > Mathf.Cos(m_PlatformMaxAngle * Mathf.Deg2Rad);
+    }
+
+    void AttachPlatform (Collider _Collider)
+    {
+        m_AttachedPlatform = _Collider;
+        transform.SetParent(m_AttachedPlatform.transform);
+    }
+
+    void DetachPlatform()
+    {
+        m_AttachedPlatform = null;
+        Vector3 l_Euler = transform.rotation.eulerAngles;
+        l_Euler.x = 0.0f;
+        l_Euler.z = 0.0f;
+        transform.rotation = Quaternion.Euler(l_Euler);
+        transform.SetParent(null);
+    }
+
+    void UpdateAttachedPlatform()
+    {
+        if(m_AttachedPlatform != null)
+        {
+            m_AttachedPlatform = null;
+            Vector3 l_Euler = transform.rotation.eulerAngles;
+            l_Euler.x = 0.0f;
+            l_Euler.z = 0.0f;
+            transform.rotation = Quaternion.Euler(l_Euler);
+        }
+    }
+
+    void LateUpdate()
+    {
+        UpdateAttachedPlatform();
+    }
+
 
 }
