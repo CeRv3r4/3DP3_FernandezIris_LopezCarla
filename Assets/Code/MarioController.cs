@@ -22,7 +22,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     bool m_IsPunching = false;
     int m_PunchId = 0;
 
-    //m_CurrentCheckpoint 
+    Checkpoint m_CurrentCheckpoint;
 
     [Header("Platforms")]
     public float m_PlatformMaxAngle = 30.0f;
