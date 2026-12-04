@@ -6,6 +6,8 @@ TagManager:
   tags:
   - Elevator
   - Checkpoint
+  - Bridge
+  - Goomba
   layers:
   - Default
   - TransparentFX

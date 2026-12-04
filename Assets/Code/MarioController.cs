@@ -1,10 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 public class MarioController : MonoBehaviour, IRestartGameElement
 {
+    Checkpoint m_CurrentCheckpoint;
     Vector3 m_StartPosition;
     Quaternion m_StartRotation;
     CharacterController m_CharacterController;
@@ -16,17 +18,24 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     public float m_JumpSpeed = 0.0f;
     float m_VerticalSpeed = 0.0f;
 
+
+    public Transform m_CenterMario;
+    public float m_MaxAngleToKillWithFeet = 30.0f;
+    public float m_KillEnemyJumpSpeed = 8.0f;
+
+
     [Header("Punch")]
     public float m_PunchComboTime = 1.0f;
     float m_LastPunchFinishedTime = 0.0f;
     bool m_IsPunching = false;
     int m_PunchId = 0;
 
-    Checkpoint m_CurrentCheckpoint;
 
     [Header("Platforms")]
     public float m_PlatformMaxAngle = 30.0f;
     Collider m_AttachedPlatform;
+    public float m_BridgeForce = 10.0f;
+
 
     [Header("Input")]
     public Key m_RightKeyControl = Key.D;
@@ -116,10 +125,10 @@ public class MarioController : MonoBehaviour, IRestartGameElement
             transform.rotation = Quaternion.Lerp(transform.rotation, l_DesiredRotation, m_RotationLerpPct * Time.deltaTime);
         }
 
-        if (Keyboard.current[m_JumpKeyControl].wasPressedThisFrame)
+        if (Keyboard.current[m_JumpKeyControl].wasPressedThisFrame && m_CharacterController.isGrounded)
         {
+            m_Animator.SetBool("IsJumping", true);
             m_VerticalSpeed = m_JumpSpeed;
-
         }
 
         UpdatePunch();
@@ -137,7 +146,8 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         l_Direction.y += m_VerticalSpeed * Time.deltaTime;
         CollisionFlags l_CollisionFlags = m_CharacterController.Move(l_Direction);
 
-        if(((l_CollisionFlags & CollisionFlags.Below) != 0) || (l_CollisionFlags & CollisionFlags.Above) != 0  && m_VerticalSpeed == 0.0f){
+        if((((l_CollisionFlags & CollisionFlags.Below) != 0) && m_VerticalSpeed< 0.0f) || ((l_CollisionFlags & CollisionFlags.Above) != 0  && m_VerticalSpeed == 0.0f))
+        {
             m_VerticalSpeed = 0.0f;
         }
 
@@ -220,7 +230,33 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         }
     }
 
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        if (hit.collider.CompareTag("Bridge"))
+        {
+            hit.rigidbody.AddForceAtPosition(-hit.normal * m_BridgeForce, hit.point);
+        }else if (hit.collider.CompareTag("Goomba"))
+        {
+            if (CanKillWithFeet(hit.point))
+            {
+                hit.collider.GetComponent<GoombaEnemy>().Kill();
+                JumpOverEnemy();
+            }
+        }
+    }
 
+    bool CanKillWithFeet(Vector3 Point)
+    {
+        Vector3 l_Direction = m_CenterMario.position - Point;
+        l_Direction.Normalize();
+        float l_DotAngle = Vector3.Dot(l_Direction, Vector3.up);
+        return m_VerticalSpeed < 0.0f && l_DotAngle > Mathf.Cos(m_MaxAngleToKillWithFeet * Mathf.Deg2Rad);
+
+    }
+    void JumpOverEnemy()
+    {
+        m_VerticalSpeed = m_KillEnemyJumpSpeed;
+    }
     bool CanAttachToPlatform(Collider _Collider)
     {
         float l_DotAngle = Vector3.Dot(_Collider.transform.up, Vector3.up);
