@@ -28,6 +28,10 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     public float m_PlatformMaxAngle = 30.0f;
     Collider m_AttachedPlatform;
 
+    [Header("Enemies")]
+    public float m_BounceSpeed = 6.0f;
+    bool m_HasBounced = false;
+
     [Header("Input")]
     public Key m_RightKeyControl = Key.D;
     public Key m_LeftKeyControl = Key.A;
@@ -137,11 +141,15 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         l_Direction.y += m_VerticalSpeed * Time.deltaTime;
         CollisionFlags l_CollisionFlags = m_CharacterController.Move(l_Direction);
 
-        if(((l_CollisionFlags & CollisionFlags.Below) != 0) || (l_CollisionFlags & CollisionFlags.Above) != 0  && m_VerticalSpeed == 0.0f){
+        if (m_HasBounced)
+        {
+            m_HasBounced = false; // respetamos el rebote, no reseteamos la velocidad
+        }
+        else if ((l_CollisionFlags & CollisionFlags.Below) != 0 || ((l_CollisionFlags & CollisionFlags.Above) != 0 && m_VerticalSpeed > 0.0f))
+        {
             m_VerticalSpeed = 0.0f;
         }
 
-        m_CharacterController.Move(l_Direction);
     }
     public void RestartGame()
     {
@@ -225,6 +233,26 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         }
     }
 
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        GoombaEnemy l_Goomba = hit.collider.GetComponentInParent<GoombaEnemy>();
+        if (l_Goomba != null && CanKillWithFeet(hit))
+        {
+            l_Goomba.Kill();
+            JumpOverEnemy();
+        }
+    }
+
+    bool CanKillWithFeet(ControllerColliderHit hit)
+    {
+        return m_VerticalSpeed < 0.0f && (hit.normal.y > 0.3f || hit.moveDirection.y < -0.3f);
+    }
+
+    void JumpOverEnemy()
+    {
+        m_VerticalSpeed = m_BounceSpeed;
+        m_HasBounced = true;
+    }
 
     bool CanAttachToPlatform(Collider _Collider)
     {
