@@ -22,6 +22,14 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     bool m_IsPunching = false;
     int m_PunchId = 0;
 
+    [Header("Jump combo")]
+    public float m_DoubleJumpSpeed = 10.0f;
+    public float m_TripleJumpSpeed = 13.0f;
+    public float m_JumpComboTime = 0.4f;
+    int m_JumpId = 0;  // 0 es ninguno, 1 es el normal, 2 el salto doble y 3 el salto triple
+    float m_LastLandTime = -10.0f;
+    bool m_OnGround = false;
+
     Checkpoint m_CurrentCheckpoint;
 
     [Header("Platforms")]
@@ -120,10 +128,9 @@ public class MarioController : MonoBehaviour, IRestartGameElement
             transform.rotation = Quaternion.Lerp(transform.rotation, l_DesiredRotation, m_RotationLerpPct * Time.deltaTime);
         }
 
-        if (Keyboard.current[m_JumpKeyControl].wasPressedThisFrame)
+        if (Keyboard.current[m_JumpKeyControl].wasPressedThisFrame && m_OnGround)
         {
-            m_VerticalSpeed = m_JumpSpeed;
-
+            Jump();
         }
 
         UpdatePunch();
@@ -141,6 +148,13 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         l_Direction.y += m_VerticalSpeed * Time.deltaTime;
         CollisionFlags l_CollisionFlags = m_CharacterController.Move(l_Direction);
 
+        bool l_WasOnGround = m_OnGround;
+        m_OnGround = (l_CollisionFlags & CollisionFlags.Below) != 0;
+        if (!l_WasOnGround && m_OnGround)
+        {
+            m_LastLandTime = Time.time;
+        }
+
         if (m_HasBounced)
         {
             m_HasBounced = false; // respetamos el rebote, no reseteamos la velocidad
@@ -151,6 +165,24 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         }
 
     }
+
+    void Jump()
+    {
+        bool l_InCombo = Time.time - m_LastLandTime <= m_JumpComboTime;
+        m_JumpId = l_InCombo ? (m_JumpId % 3) + 1 : 1;
+
+        switch (m_JumpId)
+        {
+            case 1: m_VerticalSpeed = m_JumpSpeed; break;
+            case 2: m_VerticalSpeed = m_DoubleJumpSpeed; break;
+            case 3: m_VerticalSpeed = m_TripleJumpSpeed; break;
+        }
+
+        m_OnGround = false;
+        m_Animator.SetInteger("JumpId", m_JumpId);
+        m_Animator.SetTrigger("Jump");
+    }
+
     public void RestartGame()
     {
         m_CharacterController.enabled = false;

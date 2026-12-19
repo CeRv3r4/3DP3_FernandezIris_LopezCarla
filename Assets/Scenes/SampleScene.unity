@@ -2126,6 +2126,9 @@ MonoBehaviour:
   m_RotationLerpPct: 10
   m_JumpSpeed: 6
   m_PunchComboTime: 1
+  m_DoubleJumpSpeed: 8
+  m_TripleJumpSpeed: 10
+  m_JumpComboTime: 0.4
   m_PlatformMaxAngle: 30
   m_BounceSpeed: 4
   m_RightKeyControl: 18
