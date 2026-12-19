@@ -158,12 +158,17 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
         if (m_HasBounced)
         {
-            m_HasBounced = false; // respetamos el rebote, no reseteamos la velocidad
+            m_HasBounced = false;
         }
         else if ((l_CollisionFlags & CollisionFlags.Below) != 0 || ((l_CollisionFlags & CollisionFlags.Above) != 0 && m_VerticalSpeed > 0.0f))
         {
             m_VerticalSpeed = 0.0f;
         }
+
+
+
+        if (Keyboard.current[Key.K].wasPressedThisFrame)  // BORRAR DESPRES
+            DependencyInjector.GetDependency<LifeManager>().Damage(1);
 
     }
 
@@ -257,6 +262,10 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         else if (other.CompareTag("Coin"))
         {
             other.GetComponent<CoinItem>().Pick();
+        }
+        else if (other.CompareTag("Heart"))
+        {
+            other.GetComponent<HeartItem>().Pick();
         }
     }
     private void OnTriggerExit(Collider other)
