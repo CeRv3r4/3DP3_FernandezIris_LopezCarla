@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
-using UnityEngine.UIElements;
+using System.Collections;
 
 public class MarioController : MonoBehaviour, IRestartGameElement
 {
@@ -29,7 +28,12 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     int m_JumpId = 0;  // 0 es ninguno, 1 es el normal, 2 el salto doble y 3 el salto triple
     float m_LastLandTime = -10.0f;
     bool m_OnGround = false;
-  
+
+    [Header("Death")]
+    public float m_DieTime = 2.0f;
+    bool m_IsDead = false;
+
+
     Checkpoint m_CurrentCheckpoint;
 
     [Header("Platforms")]
@@ -73,6 +77,11 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
     void Update()
     {
+        if (m_IsDead)
+        {
+            return;
+        }
+
         Vector3 l_Right = m_Camera.transform.right;
         Vector3 l_Forward = m_Camera.transform.forward;
         l_Right.y = 0.0f;
@@ -167,8 +176,13 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
 
 
-        if (Keyboard.current[Key.K].wasPressedThisFrame)  // BORRAR DESPRES
-            DependencyInjector.GetDependency<LifeManager>().Damage(1);
+        if (Keyboard.current[Key.K].wasPressedThisFrame)
+        {
+            Hit(1);
+
+        }  // BORRAR DESPRES
+
+
 
     }
 
@@ -192,7 +206,12 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
     public void RestartGame()
     {
+        m_IsDead = false;
+        m_VerticalSpeed = 0.0f;
+        m_Animator.Rebind();
+        m_Animator.Update(0.0f);
         m_CharacterController.enabled = false;
+
         if(m_CurrentCheckpoint != null)
         {
             transform.position = m_CurrentCheckpoint.m_RespawnPosition.position;
@@ -203,6 +222,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
             transform.position = m_StartPosition;
             transform.rotation = m_StartRotation;
         }
+
         m_CharacterController.enabled = true;
     }
     void UpdatePunch()
@@ -295,6 +315,32 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     {
         m_VerticalSpeed = m_BounceSpeed;
         m_HasBounced = true;
+    }
+
+    public void Hit(int Portions)
+    {
+        if (m_IsDead)
+            return;
+        bool l_Dead = DependencyInjector.GetDependency<LifeManager>().Damage(Portions);
+        if (l_Dead)
+            Die();
+        // si no muere, aquí iría el estado Hit (animación + empujón)
+    }
+
+    public void Die()
+    {
+        if (m_IsDead)
+            return;
+        m_IsDead = true;
+        m_Animator.SetTrigger("Die");
+        StartCoroutine(DieRoutine());
+    }
+
+    IEnumerator DieRoutine()
+    {
+        yield return new WaitForSeconds(m_DieTime);
+        bool l_HasLives = DependencyInjector.GetDependency<LifeManager>().LoseLife();
+        DependencyInjector.GetDependency<GameUI>().ShowGameOver(l_HasLives);
     }
 
     bool CanAttachToPlatform(Collider _Collider)

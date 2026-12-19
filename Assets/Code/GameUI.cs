@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class GameUI : MonoBehaviour
 {
     public TMP_Text m_CoinsText;
+
     [Header("Life HUD")]
     public RectTransform m_LifePanel;
     public Image m_HealthFill;
@@ -13,6 +14,11 @@ public class GameUI : MonoBehaviour
     public float m_HiddenOffset = 200.0f;
     public float m_SlideTime = 0.3f;
     public float m_VisibleTime = 2.0f;
+
+    [Header("Game Over")]
+    public GameObject m_GameOverPanel;
+    public TMP_Text m_GameOverText;
+    public TMP_Text m_RetryButtonText;
 
     Vector2 m_ShownPosition;
     Vector2 m_HiddenPosition;
@@ -33,6 +39,12 @@ public class GameUI : MonoBehaviour
         m_HealthFill.fillAmount = (float)l_Life.GetHealth() / l_Life.GetMaxHealth();
         m_LivesText.text = l_Life.GetLives().ToString();
     }
+
+    private void Awake()
+    {
+        DependencyInjector.AddDependency<GameUI>(this);
+    }
+
 
     private void OnDestroy()
     {
@@ -82,4 +94,26 @@ public class GameUI : MonoBehaviour
         }
         m_LifePanel.anchoredPosition = To;
     }
+
+    public void ShowGameOver(bool HasLives)
+    {
+        m_GameOverPanel.SetActive(true);
+        m_GameOverText.text = "GAME OVER";
+        m_RetryButtonText.text = HasLives ? "Reintentar" : "Volver a empezar";
+        Cursor.lockState = CursorLockMode.None; 
+        Cursor.visible = true;
+    }
+
+    public void OnRetryButton()
+    {
+        m_GameOverPanel.SetActive(false);
+        LifeManager l_Life = DependencyInjector.GetDependency<LifeManager>();
+        if (l_Life.GetLives() <= 0)
+        {
+            l_Life.ResetLives();
+
+        }
+        GameController.GetGameController().RestartGame();
+    }
+
 }
