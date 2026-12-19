@@ -29,7 +29,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     int m_JumpId = 0;  // 0 es ninguno, 1 es el normal, 2 el salto doble y 3 el salto triple
     float m_LastLandTime = -10.0f;
     bool m_OnGround = false;
-
+  
     Checkpoint m_CurrentCheckpoint;
 
     [Header("Platforms")]
@@ -150,6 +150,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
         bool l_WasOnGround = m_OnGround;
         m_OnGround = (l_CollisionFlags & CollisionFlags.Below) != 0;
+        m_Animator.SetBool("Grounded", m_OnGround);
         if (!l_WasOnGround && m_OnGround)
         {
             m_LastLandTime = Time.time;
@@ -179,6 +180,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         }
 
         m_OnGround = false;
+        m_Animator.SetBool("Grounded", false);
         m_Animator.SetInteger("JumpId", m_JumpId);
         m_Animator.SetTrigger("Jump");
     }
