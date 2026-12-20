@@ -62,6 +62,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     {
         m_CharacterController = GetComponent<CharacterController>();
         m_Animator = GetComponent<Animator>();
+        DependencyInjector.AddDependency<MarioController>(this);
     }
 
     void Start()
@@ -334,6 +335,11 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         m_IsDead = true;
         m_Animator.SetTrigger("Die");
         StartCoroutine(DieRoutine());
+    }
+
+    public bool IsDead()
+    {
+        return m_IsDead;
     }
 
     IEnumerator DieRoutine()
