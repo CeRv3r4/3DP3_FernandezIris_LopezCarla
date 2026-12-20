@@ -45,7 +45,29 @@ public class GoombaEnemy : MonoBehaviour, IRestartGameElement
     private void Awake()
     {
         m_CharacterController = GetComponent<CharacterController>();
+
+        if (m_CharacterController == null)
+        {
+            m_CharacterController = GetComponentInChildren<CharacterController>(true);
+        }
+
+        if (m_CharacterController == null)
+        {
+            m_CharacterController = GetComponentInParent<CharacterController>();
+        }
+
         m_Animator = GetComponent<Animator>();
+
+        if (m_Animator == null)
+        {
+            m_Animator = GetComponentInChildren<Animator>(true);
+        }
+
+        if (m_Animator == null)
+        {
+            m_Animator = GetComponentInParent<Animator>();
+        }
+
     }
 
     private void Start()
@@ -59,13 +81,19 @@ public class GoombaEnemy : MonoBehaviour, IRestartGameElement
 
     private void Update()
     {
-        if (m_Mario == null || m_IsDead)
+        if (m_Mario == null || m_IsDead || m_CharacterController == null)
+        {
             return;
+        }
 
         if (m_Mario == null)
+        {
             m_Mario = DependencyInjector.GetDependency<MarioController>();
-        if (m_Mario == null)
+        }
+        if (m_Mario == null || m_IsDead)
+        {
             return;
+        }
 
         Vector3 l_ToMario = m_Mario.transform.position - transform.position;
         l_ToMario.y = 0.0f;
@@ -115,6 +143,10 @@ public class GoombaEnemy : MonoBehaviour, IRestartGameElement
         m_VerticalSpeed += Physics.gravity.y * Time.deltaTime;
         Vector3 l_Move = l_Velocity * Time.deltaTime;
         l_Move.y = m_VerticalSpeed * Time.deltaTime;
+        if (m_IsDead ||m_CharacterController == null ||!m_CharacterController.enabled ||!m_CharacterController.gameObject.activeInHierarchy)
+        {
+            return;
+        }
         CollisionFlags l_Flags = m_CharacterController.Move(l_Move);
         if ((l_Flags & CollisionFlags.Below) != 0)
             m_VerticalSpeed = 0.0f;
@@ -126,14 +158,21 @@ public class GoombaEnemy : MonoBehaviour, IRestartGameElement
     {
         m_State = State.Alert;
         m_AlertTimer = m_AlertPauseTime;
-        m_Animator.SetTrigger("Alert");
-        m_Animator.SetBool("Chasing", true);
+
+        if (m_Animator != null)
+        {
+            m_Animator.SetTrigger("Alert");
+            m_Animator.SetBool("Chasing", true);
+        }
     }
 
     void SetPatrol()
     {
         m_State = State.Patrol;
-        m_Animator.SetBool("Chasing", false);
+
+        if (m_Animator != null)
+            m_Animator.SetBool("Chasing", false);
+
         PickPatrolTarget();
     }
 
@@ -206,18 +245,42 @@ public class GoombaEnemy : MonoBehaviour, IRestartGameElement
     public void RestartGame()
     {
         StopAllCoroutines();
-        m_CharacterController.enabled = false;
+
+        if (m_CharacterController == null)
+        {
+            m_CharacterController = GetComponent<CharacterController>();
+
+            if (m_CharacterController == null)
+                m_CharacterController = GetComponentInChildren<CharacterController>(true);
+
+            if (m_CharacterController == null)
+                m_CharacterController = GetComponentInParent<CharacterController>();
+        }
+
+        if (m_CharacterController != null)
+            m_CharacterController.enabled = false;
+
         transform.position = m_StartPosition;
         transform.rotation = m_StartRotation;
-        m_CharacterController.enabled = true;
+
+        if (m_CharacterController != null)
+            m_CharacterController.enabled = true;
+
         gameObject.SetActive(true);
         m_IsDead = false;
         m_State = State.Patrol;
         m_VerticalSpeed = 0.0f;
         m_DamageTimer = 0.0f;
         m_AlertTimer = 0.0f;
-        m_Animator.Rebind();
-        m_Animator.Update(0.0f);
+
+        if (m_Animator != null)
+        {
+            m_Animator.Rebind();
+            m_Animator.Update(0.0f);
+            m_Animator.SetTrigger("Die");
+        }
+
+
         PickPatrolTarget();
     }
 

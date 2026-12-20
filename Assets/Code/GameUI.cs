@@ -27,6 +27,7 @@ public class GameUI : MonoBehaviour
     private void Start()
     {
         DependencyInjector.GetDependency<CoinManager>().m_OnCoinAddedFn += OnCoinAdded;
+        OnCoinAdded(DependencyInjector.GetDependency<CoinManager>().GetCoins());
 
         LifeManager l_Life = DependencyInjector.GetDependency<LifeManager>();
         l_Life.m_OnHealthChangedFn += OnHealthChanged;
@@ -38,6 +39,8 @@ public class GameUI : MonoBehaviour
 
         m_HealthFill.fillAmount = (float)l_Life.GetHealth() / l_Life.GetMaxHealth();
         m_LivesText.text = l_Life.GetLives().ToString();
+
+        m_GameOverPanel.SetActive(false);
     }
 
     private void Awake()

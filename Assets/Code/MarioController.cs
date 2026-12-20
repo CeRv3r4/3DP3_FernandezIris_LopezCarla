@@ -39,6 +39,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
     [Header("Platforms")]
     public float m_PlatformMaxAngle = 30.0f;
     Collider m_AttachedPlatform;
+    public float m_BridgePushForce = 30.0f;
 
     [Header("Enemies")]
     public float m_BounceSpeed = 6.0f;
@@ -240,6 +241,11 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         return !m_IsPunching;
     }
 
+    public void FinishPunch()
+    {
+        SetIsPunching(false);
+    }
+
     public void SetIsPunching(bool IsPunching)
     {
         m_IsPunching = IsPunching;
@@ -248,7 +254,6 @@ public class MarioController : MonoBehaviour, IRestartGameElement
             m_LastPunchFinishedTime = Time.time;
         }
     }
-
 
     void Punch()
     {
@@ -299,7 +304,26 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
     void OnControllerColliderHit(ControllerColliderHit hit)
     {
+        if (hit.normal.y > 0.5f)
+        {
+            HingeJoint l_Hinge = hit.collider.GetComponentInParent<HingeJoint>();
+
+            if (l_Hinge != null)
+            {
+                Rigidbody l_BridgeBody = l_Hinge.GetComponent<Rigidbody>();
+
+                if (l_BridgeBody != null && !l_BridgeBody.isKinematic)
+                {
+                    l_BridgeBody.AddForceAtPosition(
+                        Vector3.down * m_BridgePushForce,
+                        hit.point,
+                        ForceMode.Force
+                    );
+                }
+            }
+        }
         GoombaEnemy l_Goomba = hit.collider.GetComponentInParent<GoombaEnemy>();
+
         if (l_Goomba != null && CanKillWithFeet(hit))
         {
             l_Goomba.Kill();
@@ -307,7 +331,7 @@ public class MarioController : MonoBehaviour, IRestartGameElement
         }
     }
 
-    bool CanKillWithFeet(ControllerColliderHit hit)
+        bool CanKillWithFeet(ControllerColliderHit hit)
     {
         return m_VerticalSpeed < 0.0f && (hit.normal.y > 0.3f || hit.moveDirection.y < -0.3f);
     }
@@ -373,9 +397,8 @@ public class MarioController : MonoBehaviour, IRestartGameElement
 
     void UpdateAttachedPlatform()
     {
-        if(m_AttachedPlatform != null)
+        if (m_AttachedPlatform != null)
         {
-            m_AttachedPlatform = null;
             Vector3 l_Euler = transform.rotation.eulerAngles;
             l_Euler.x = 0.0f;
             l_Euler.z = 0.0f;
